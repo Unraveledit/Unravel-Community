@@ -1,6 +1,7 @@
-// Met badges.json à jour d'après une demande « [role] » ouverte par le propriétaire du dépôt.
+// Met badges.json (« [role] ») ou profils.json (« [profil] ») à jour. Lancé seulement quand le propriétaire du dépôt ouvre ou valide la demande.
 // Rien de la demande n'est exécuté : on lit un petit bloc JSON, on vérifie chaque valeur, on écrit la liste.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const Profil = /^UNR-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, Discord = /^\d{15,22}$/, Id = /^[a-z0-9-]{1,24}$/;
 const Icones = ['Crown', 'Shield', 'Check', 'Film', 'Trophy', 'Gem', 'Bolt', 'Heart', 'Star', 'Flame'];
@@ -34,8 +35,31 @@ export function appliquer(liste, corps) {
   return liste;
 }
 
+const Noms = { effet: /^[A-Za-z]{1,16}$/, contour: /^[A-Za-z]{1,16}$/, couleur: /^[A-Za-z]{1,16}$/, decor: /^[A-Za-z]{1,16}$/, affiche: /^[A-Za-z]{1,16}$/ };
+
+/** Un profil public. Le code reste lié au compte GitHub qui l'a publié en premier : seule une empreinte est gardée. */
+export function publier(liste, corps, auteur, proprietaire) {
+  const bloc = /```json\s*([\s\S]{1,20000}?)```/.exec(corps ?? '');
+  if (!bloc) throw new Error('demande sans contenu');
+  const d = JSON.parse(bloc[1]);
+  if (liste.format !== 'unravel-profils' || liste.version !== 1) throw new Error('liste inconnue');
+  liste.profils = Object.assign(Object.create(null), liste.profils);
+  if (!Profil.test(d.code ?? '')) throw new Error('code invalide');
+  const cle = createHash('sha256').update(d.code + '\n' + String(auteur).toLowerCase()).digest('hex').slice(0, 24), ancien = liste.profils[d.code];
+  if (ancien && ancien.cle !== cle && auteur !== proprietaire) throw new Error('ce code appartient à un autre compte');
+  if (d.retirer === true) { delete liste.profils[d.code]; return liste; }
+  const nom = texte(d.nom, 24);
+  if (!nom) throw new Error('pseudo manquant');
+  if (!ancien && Object.keys(liste.profils).length >= 5000) throw new Error('liste pleine');
+  const p = { nom, bio: texte(d.bio, 160), cle: ancien?.cle ?? cle };
+  for (const [k, forme] of Object.entries(Noms)) if (forme.test(d[k] ?? '')) p[k] = d[k];
+  liste.profils[d.code] = p;
+  return liste;
+}
+
 if (process.env.DEMANDE !== undefined) {
-  const f = 'badges.json';
-  fs.writeFileSync(f, JSON.stringify(appliquer(JSON.parse(fs.readFileSync(f, 'utf8')), process.env.DEMANDE), null, 2) + '\n');
+  const profil = (process.env.TITRE ?? '').startsWith('[profil]'), f = profil ? 'profils.json' : 'badges.json';
+  const liste = JSON.parse(fs.readFileSync(f, 'utf8'));
+  fs.writeFileSync(f, JSON.stringify(profil ? publier(liste, process.env.DEMANDE, process.env.AUTEUR, process.env.PROPRIETAIRE) : appliquer(liste, process.env.DEMANDE), null, 2) + '\n');
   console.log('liste à jour');
 }
