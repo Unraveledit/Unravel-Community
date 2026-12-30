@@ -1,0 +1,36 @@
+name: Partager une création
+description: Propose un projet, un modèle ou un préréglage pour l'onglet Communauté d'Unravel.
+title: "[Partage] "
+labels: ["partage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Exporte ton projet depuis Unravel en **paquet de projet**, mets le fichier `.absproj` dans un `.zip`, puis dépose-le ci-dessous. Cette page est publique : n'y mets aucune information personnelle.
+  - type: input
+    id: titre
+    attributes: { label: Titre, placeholder: "Transition éclair" }
+    validations: { required: true }
+  - type: input
+    id: pseudo
+    attributes: { label: Ton pseudo, description: "Affiché dans Unravel à côté de ta création." }
+    validations: { required: true }
+  - type: dropdown
+    id: type
+    attributes: { label: Type, options: [Projet ou modèle, Préréglage] }
+    validations: { required: true }
+  - type: textarea
+    id: description
+    attributes: { label: Description, description: "Ce que ça fait, et le nom des auteurs des images ou musiques utilisées." }
+    validations: { required: true }
+  - type: textarea
+    id: fichier
+    attributes: { label: Fichier, description: "Glisse ton .zip ici, ou colle un lien (Google Drive, MEGA)." }
+    validations: { required: true }
+  - type: checkboxes
+    id: accord
+    attributes:
+      label: Accord
+      options:
+        - { label: "J'ai créé ce contenu, ou j'ai cité son auteur, et j'accepte qu'il soit partagé sous licence CC BY 4.0.", required: true }
+        - { label: "Il respecte les règles de la communauté (REGLES.md).", required: true }
