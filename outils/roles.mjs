@@ -2,6 +2,7 @@
 // Rien de la demande n'est exécuté : on lit un petit bloc JSON, on vérifie chaque valeur, on écrit la liste.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 
 const Profil = /^UNR-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, Discord = /^\d{15,22}$/, Id = /^[a-z0-9-]{1,24}$/;
 const Icones = ['Crown', 'Shield', 'Check', 'Film', 'Trophy', 'Gem', 'Bolt', 'Heart', 'Star', 'Flame'];
@@ -57,9 +58,25 @@ export function publier(liste, corps, auteur, proprietaire) {
   return liste;
 }
 
-if (process.env.DEMANDE !== undefined) {
+function ecrire() {
   const profil = (process.env.TITRE ?? '').startsWith('[profil]'), f = profil ? 'profils.json' : 'badges.json';
   const liste = JSON.parse(fs.readFileSync(f, 'utf8'));
   fs.writeFileSync(f, JSON.stringify(profil ? publier(liste, process.env.DEMANDE, process.env.AUTEUR, process.env.PROPRIETAIRE) : appliquer(liste, process.env.DEMANDE), null, 2) + '\n');
+}
+
+if (process.env.DEMANDE !== undefined) {
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8' });
+  if (!process.env.GITHUB_ACTIONS) ecrire();
+  else {
+    git('config', 'user.name', 'Unravel'); git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com');
+    // Deux demandes peuvent arriver ensemble : on repart de la liste la plus récente, et on recommence si une autre est passée avant.
+    for (let essai = 1; ; essai++) {
+      git('fetch', '--depth=1', 'origin', 'main'); git('reset', '--hard', 'origin/main');
+      ecrire();
+      if (!git('status', '--porcelain', 'badges.json', 'profils.json').trim()) break;
+      git('add', 'badges.json', 'profils.json'); git('commit', '-m', 'Rôles et profils');
+      try { git('push', 'origin', 'HEAD:main'); break; } catch (e) { if (essai >= 6) throw e; await new Promise(r => setTimeout(r, 1000 * essai)); }
+    }
+  }
   console.log('liste à jour');
 }
