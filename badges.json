@@ -4,8 +4,15 @@
   "badges": [],
   "profils": {
     "UNR-RK82-GF3M": [
-      "fondateur"
+      "fondateur",
+      "equipe",
+      "verifie",
+      "createur",
+      "vip",
+      "ami",
+      "soutien"
     ]
   },
-  "createurs": {}
+  "createurs": {},
+  "discord": {}
 }
