@@ -1,0 +1,49 @@
+name: Rôles et profils
+# N'obéit qu'au propriétaire du dépôt : ses demandes « [role] », et les profils « [profil] » qu'il valide avec l'étiquette « ok ».
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: roles
+  cancel-in-progress: false
+jobs:
+  donner:
+    if: >-
+      github.event.sender.login == github.repository_owner && (
+        (github.event.action == 'opened' && github.event.issue.user.login == github.repository_owner
+          && (startsWith(github.event.issue.title, '[role]') || startsWith(github.event.issue.title, '[profil]')))
+        || (github.event.action == 'labeled' && github.event.label.name == 'ok' && startsWith(github.event.issue.title, '[profil]'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mettre la liste à jour
+        env:
+          DEMANDE: ${{ github.event.issue.body }}
+          TITRE: ${{ github.event.issue.title }}
+          AUTEUR: ${{ github.event.issue.user.login }}
+          PROPRIETAIRE: ${{ github.repository_owner }}
+        run: node outils/roles.mjs
+      - name: Enregistrer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "Unravel"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add badges.json profils.json
+            git commit -m "Rôles et profils"
+            git push
+          fi
+          gh issue close "$NUMERO" --comment "C'est fait."
+      - name: Prévenir
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body "Cette demande n'a pas pu être appliquée. La liste n'a pas changé."
