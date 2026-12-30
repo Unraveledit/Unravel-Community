@@ -2,6 +2,10 @@
   "format": "unravel-badges",
   "version": 1,
   "badges": [],
-  "profils": {},
+  "profils": {
+    "UNR-RK82-GF3M": [
+      "fondateur"
+    ]
+  },
   "createurs": {}
 }
